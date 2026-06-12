@@ -62,6 +62,41 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        /* animation: batimento 1s infinite alternate; */
+        animation: heartbeat 1.5s infinite;
+        transform-origin: center;
+      }
+      @keyframes batimento {
+        0% {
+          transform: scale(1);
+        }
+        25% {
+          transform: scale(1.15);
+        }
+        50% {
+          transform: scale(1);
+        }
+        100% {
+          transform: scale(1.15);
+        }
+      }
+      @keyframes heartbeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        10% {
+          transform: scale(1.15);
+        }
+        20% {
+          transform: scale(1);
+        }
+        30% {
+          transform: scale(1.15);
+        }
+        45% {
+          transform: scale(1);
+        }
       }
       .intro-bg-leaf {
         position: absolute;
@@ -764,7 +799,7 @@
         object-fit: contain;
         display: block;
       }
-      .foto-wrap img#m-wdym-foto-a{
+      .foto-wrap img#m-wdym-foto-a {
         width: 100%;
       }
       .mtexto {
@@ -1933,6 +1968,11 @@
     </style>
   </head>
   <body>
+    <audio id="bg-audio" loop autoplay>
+      <source src="assets/audio/bg-audio.mp3" type="audio/mpeg" />
+      Seu navegador não suporta este áudio.
+    </audio>
+
     <!-- ══════════ INTRO ══════════ -->
     <div id="tela-intro" class="screen ativo">
       <div class="intro-bg"><span class="intro-bg-leaf">♥</span></div>
@@ -2868,7 +2908,15 @@
     <!-- These are injected dynamically into m-texto area via JS -->
 
     <script>
-      // TODO - Não reptir o mesmo desafio se já foi jogado antes
+      const audio = document.getElementById("bg-audio");
+
+      document.addEventListener(
+        "click",
+        () => {
+          audio.play();
+        },
+        { once: true },
+      );
 
       // ════ CONFIG ════
       const CFG = {
@@ -3318,6 +3366,38 @@
         mostrarTela("tela-intro");
       }
 
+      // function correctSound() {
+      //   const audio = new Audio("assets/audio/correct.mp3");
+      //   audio.play();
+      // }
+      // function failSound() {
+      //   const audio = new Audio("assets/audio/fail.mp3");
+      //   audio.play();
+      // }
+
+      function fadeTo(audio, targetVolume, duration = 2000) {
+        console.log("fadeTo", targetVolume);
+        clearInterval(audio._fadeInterval);
+
+        const startVolume = audio.volume;
+        const step = 50;
+        const volumeStep = (targetVolume - startVolume) * (step / duration);
+
+        audio._fadeInterval = setInterval(() => {
+          const nextVolume = audio.volume + volumeStep;
+
+          if (
+            (volumeStep > 0 && nextVolume >= targetVolume) ||
+            (volumeStep < 0 && nextVolume <= targetVolume)
+          ) {
+            audio.volume = targetVolume;
+            clearInterval(audio._fadeInterval);
+            return;
+          }
+
+          audio.volume = nextVolume;
+        }, step);
+      }
       // ════ INICIAR ════
       function iniciarJogo() {
         pararTimer();
@@ -3519,6 +3599,9 @@
       // ════ CARTA ════
       function clicarCarta(jogoId) {
         if (G.jogosUsados.has(jogoId)) return;
+
+        fadeTo(audio, 0.2);
+
         const jogo = JOGOS.find((j) => j.id === jogoId);
         const jogador = G.turno;
         // Filtrar desafios disponíveis: tipo certo + ainda não jogados
@@ -3554,6 +3637,8 @@
       function juriDecide(vencedor) {
         const d = G.desafio;
         if (!d) return;
+
+        fadeTo(audio, 1);
         // Atribuir pontos ao vencedor escolhido pelo júri
         const pts = d.desafio.pontos || 0;
         G.pontos[vencedor] += pts;
@@ -3958,6 +4043,8 @@
       function resolverDesafio(acertou) {
         pararTimer();
         const { jogoId, desafio, jogador } = G.desafio;
+
+        fadeTo(audio, 1);
         // Wildcard especial: trocar pontuações
         if (desafio.tipo === "wildcard" && desafio.texto.includes("Troques")) {
           const tmp = G.pontos.rafael;
@@ -3970,12 +4057,14 @@
         ) {
           if (acertou) {
             G.pontos[jogador] += Math.abs(desafio.pontos || 0) * -1;
+            // correctSound();
             mostrarFlash(`-${Math.abs(desafio.pontos)} pts 😈`, jogador);
           }
         } else if (acertou) {
           const pts = desafio.pontos || 0;
           if (pts > 0) {
             G.pontos[jogador] += pts;
+            // failSound();
             mostrarFlash(
               `+${pts} pts — ${jogador === "rafael" ? "Rafael" : "Rita"}! 🎉`,
               jogador,
@@ -4245,7 +4334,7 @@
         d.className = "flash-w";
         d.innerHTML = `<div class="flash-i" style="color:${cor}">${txt}</div>`;
         document.body.appendChild(d);
-        setTimeout(() => d.remove(), 2000);
+        setTimeout(() => d.remove(), 5000);
       }
 
       // ════ ADMIN ════
@@ -4350,6 +4439,8 @@
       function clicarOpcao(idx) {
         const desafio = G.desafio?.desafio;
         if (!desafio?.options) return;
+
+        fadeTo(audio, 1);
         const opcoes = desafio.options;
         const certa = desafio.resposta;
         const escolhida = opcoes[idx];
@@ -4511,6 +4602,8 @@
       function submeterOrdem() {
         const desafio = G.desafio?.desafio;
         if (!desafio?.order) return;
+
+        fadeTo(audio, 1);
         const correto = desafio.order;
         const itens = document.querySelectorAll("#m-ordem-lista .ordem-item");
         let acertos = 0;
@@ -4582,6 +4675,8 @@
       function submeterMatriz() {
         const desafio = G.desafio?.desafio;
         if (!desafio) return;
+
+        fadeTo(audio, 1);
         const corretas = desafio.resposta.split(",").map((p) => p.trim());
         const sel = G.matrizSel || new Set();
         const cels = document.querySelectorAll("#m-matriz-grid .matriz-cel");
